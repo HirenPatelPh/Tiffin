@@ -24,6 +24,7 @@ The dev server proxies `/api` and `/uploads` to the backend on
 cd backend && cp .env.example .env && npm install
 npm run migrate && npm run seed && npm run dev   # :5000
 
+# stop server cntr + c
 
 ```bash
 npm run build      # outputs dist/

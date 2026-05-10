@@ -39,7 +39,12 @@ app.use(
 );
 
 // Static uploads
-const UPLOAD_DIR = path.resolve(__dirname, '../', process.env.UPLOAD_DIR || './uploads');
+// In production (Railway), UPLOAD_DIR=/uploads (absolute Volume mount point).
+// In local dev, it resolves relative to the backend root.
+const rawUploadDir = process.env.UPLOAD_DIR || './uploads';
+const UPLOAD_DIR = path.isAbsolute(rawUploadDir)
+  ? rawUploadDir
+  : path.resolve(__dirname, '../', rawUploadDir);
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 app.use('/uploads', express.static(UPLOAD_DIR));
 

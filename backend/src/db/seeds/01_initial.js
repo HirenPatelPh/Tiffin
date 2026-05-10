@@ -20,7 +20,7 @@ exports.seed = async function (knex) {
   // Settings
   await knex('settings').insert({
     id: 1,
-    service_name: 'Maa\'s Kitchen',
+    service_name: "Maa's Kitchen",
     logo_url: null,
     tagline: 'Home-cooked goodness, delivered daily.',
     contact_phone: '+91 99999 99999',
@@ -36,16 +36,21 @@ exports.seed = async function (knex) {
     delivery_fee: 20,
   });
 
-  // Admin
+  // Admin — use .returning('id') which works for both pg and sqlite via knex
   const adminPwd = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'Admin@123', 12);
-  const [adminId] = await knex('users').insert({
-    name: process.env.ADMIN_NAME || 'Tiffin Admin',
-    email: process.env.ADMIN_EMAIL || 'admin@tiffin.com',
-    phone: process.env.ADMIN_PHONE || '9999999999',
-    password_hash: adminPwd,
-    role: 'admin',
-    is_active: true,
-  });
+  const adminRows = await knex('users')
+    .insert({
+      name: process.env.ADMIN_NAME || 'Tiffin Admin',
+      email: process.env.ADMIN_EMAIL || 'admin@tiffin.com',
+      phone: process.env.ADMIN_PHONE || '9999999999',
+      password_hash: adminPwd,
+      role: 'admin',
+      is_active: true,
+    })
+    .returning('id');
+
+  // knex returns [{id: N}] for pg and [N] for sqlite
+  const adminId = adminRows[0].id ?? adminRows[0];
 
   // Sample customer
   const custPwd = await bcrypt.hash('Customer@123', 12);
@@ -65,12 +70,17 @@ exports.seed = async function (knex) {
 
   // Helper: insert a menu and its items
   async function createMenu(category, items) {
-    const [menuId] = await knex('menus').insert({
-      date: today,
-      category,
-      is_published: true,
-      created_by: adminId,
-    });
+    const menuRows = await knex('menus')
+      .insert({
+        date: today,
+        category,
+        is_published: true,
+        created_by: adminId,
+      })
+      .returning('id');
+
+    const menuId = menuRows[0].id ?? menuRows[0];
+
     for (const it of items) {
       await knex('menu_items').insert({ menu_id: menuId, ...it });
     }

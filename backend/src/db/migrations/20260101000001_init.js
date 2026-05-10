@@ -1,5 +1,5 @@
 /**
- * Initial schema for Tiffin Service - SQLite
+ * Initial schema for Tiffin Service - PostgreSQL compatible
  */
 exports.up = async function (knex) {
   await knex.schema.createTable('users', (t) => {
@@ -88,7 +88,7 @@ exports.up = async function (knex) {
     t.string('booking_start_time').notNullable().defaultTo('07:00');
     t.string('booking_end_time').notNullable().defaultTo('11:00');
     t.boolean('is_locked').notNullable().defaultTo(false);
-    t.text('lock_message').defaultTo('Booking is closed. Today\'s orders are locked in!');
+    t.text('lock_message').defaultTo("Booking is closed. Today's orders are locked in!");
     t.string('delivery_days').defaultTo('Mon,Tue,Wed,Thu,Fri,Sat'); // CSV
     t.string('whatsapp_link');
     t.string('instagram_link');

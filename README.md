@@ -2,101 +2,189 @@
 
 A two-tier app for running a home-cooked meal delivery service.
 
-- **`backend/`** — Node.js + Express + SQLite (Knex / better-sqlite3) REST API
+- **`backend/`** — Node.js + Express + PostgreSQL (Knex / pg) REST API
 - **`frontend/`** — React 18 + Vite + Tailwind CSS (customer site + admin panel)
 
-## Quick start
+---
+
+## Running Locally
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org) v18 or later
+- npm v9 or later
+
+> The backend defaults to **SQLite** in local development (no Postgres needed). `DATABASE_URL` is only required in production.
+
+---
+
+### 1. Clone the repo
 
 ```bash
-# 1) Backend
-cd backend
-cp .env.example .env
-npm install
-npm run migrate     # create tables
-npm run seed        # admin user, sample customer, today's menu
-npm run dev         # http://localhost:5000
-
-# 2) Frontend (in another terminal)
-cd frontend
-npm install
-npm run dev         # http://localhost:5173
+git clone <your-repo-url>
+cd Tiffin
 ```
 
-## Default credentials
+---
+
+### 2. Set up the Backend
+
+```bash
+cd backend
+
+# Copy the example env file and edit it if needed
+cp .env.example .env
+
+# Install dependencies
+npm install
+
+# Create the database tables
+npm run migrate
+
+# Seed with default admin, sample customer and today's menus
+npm run seed
+
+# Start the dev server (hot-reload via nodemon)
+npm run dev
+```
+
+Backend runs at: **http://localhost:5050**
+
+Health check: **http://localhost:5050/api/health**
+
+---
+
+### 3. Set up the Frontend
+
+Open a **second terminal**:
+
+```bash
+cd frontend
+
+# Install dependencies
+npm install
+
+# Start the Vite dev server
+npm run dev
+```
+
+Frontend runs at: **http://localhost:5173**
+
+> Vite automatically proxies all `/api` and `/uploads` requests to `localhost:5050` — no extra configuration needed.
+
+---
+
+### Default Login Credentials
 
 | Role | Email | Password |
 |---|---|---|
 | Admin | `admin@tiffin.com` | `Admin@123` |
 | Customer | `riya@example.com` | `Customer@123` |
 
-The admin panel lives at `/admin`. After logging in as the admin you'll be
-redirected there automatically.
+The admin panel lives at `/admin`. Logging in as admin redirects you there automatically.
 
-## Tech stack
+---
+
+### Useful Backend Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start dev server with nodemon (hot-reload) |
+| `npm start` | Start production server |
+| `npm run migrate` | Run pending database migrations |
+| `npm run migrate:rollback` | Roll back the last migration |
+| `npm run seed` | Seed the database with default data |
+| `npm run db:reset` | Rollback + migrate + seed (full reset) |
+
+---
+
+### Environment Variables (backend/.env)
+
+All variables are documented in `backend/.env.example`. Key ones for local dev:
+
+| Variable | Default | Notes |
+|---|---|---|
+| `PORT` | `5050` | Backend port |
+| `DB_FILE` | `./data/tiffin.sqlite` | SQLite path (local only) |
+| `JWT_ACCESS_SECRET` | *(set this)* | Any random string |
+| `JWT_REFRESH_SECRET` | *(set this)* | A different random string |
+| `CLIENT_URL` | `http://localhost:5173` | Frontend origin for CORS |
+| `UPLOAD_DIR` | `./uploads` | Where uploaded images are stored |
+| `TWILIO_*` | *(optional)* | Leave blank — OTPs print to console |
+
+---
+
+## Tech Stack
 
 | Layer | Tech |
 |---|---|
 | Backend runtime | Node.js + Express |
-| Database | SQLite (Knex.js + better-sqlite3) |
-| Auth | JWT (access + HttpOnly refresh) + bcrypt |
+| Database (local) | SQLite via Knex.js + better-sqlite3 |
+| Database (production) | PostgreSQL via Knex.js + pg |
+| Auth | JWT access token + HttpOnly refresh cookie + bcrypt |
 | File uploads | multer → local `backend/uploads/` (served at `/uploads/*`) |
-| Cron | `node-cron` for the booking-lock job |
-| SMS | Twilio (mocked to console if creds blank) |
+| Cron | `node-cron` — booking-lock job |
+| SMS | Twilio (logs to console if credentials are blank) |
 | Frontend | React 18, Vite, Tailwind CSS |
 | Routing | react-router-dom v6 |
 | State | Zustand (auth, cart, settings) |
-| HTTP | axios (with auto refresh-token interceptor) |
+| HTTP client | axios with auto refresh-token interceptor |
 | Charts | Recharts |
 | Toasts | react-hot-toast |
 
-## Highlights
+---
 
-- Daily menu builder with 5 categories (lunch / dinner / dessert / grocery / offer)
-- Customer ordering with quantity controls, cart, and order tracking
-- Automatic booking lock based on configurable start/end times (cron-driven)
-- Admin dashboard with metrics, orders, customers, reports, branded settings
-- OTP-based password reset (delivered via Twilio SMS, falls back to console log)
-- CSV order export, image upload, customer activate/disable
-- Mobile-first responsive design throughout
-
-## Project structure
+## Project Structure
 
 ```
 Tiffin/
 ├── backend/
 │   ├── src/
-│   │   ├── controllers/
-│   │   ├── routes/
-│   │   ├── middleware/
-│   │   ├── jobs/
-│   │   ├── db/ (knexfile, migrations, seeds)
+│   │   ├── controllers/     # Route handlers
+│   │   ├── routes/          # Express routers
+│   │   ├── middleware/       # auth, errorHandler, upload
+│   │   ├── jobs/            # bookingLock cron job
+│   │   ├── db/
+│   │   │   ├── knexfile.js  # DB config (auto-switches SQLite ↔ Postgres)
+│   │   │   ├── migrations/
+│   │   │   └── seeds/
 │   │   ├── utils/
 │   │   └── app.js
-│   ├── uploads/   (auto-created on first upload)
-│   ├── data/      (auto-created sqlite file)
-│   ├── package.json
-│   └── .env.example
+│   ├── uploads/             # Auto-created on first image upload
+│   ├── data/                # Auto-created SQLite file (local dev)
+│   ├── .env.example
+│   ├── railway.json         # Railway deploy config
+│   └── package.json
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/
 │   │   ├── admin/
 │   │   ├── components/
-│   │   ├── store/
-│   │   ├── api/
+│   │   ├── store/           # Zustand stores
+│   │   ├── api/             # axios client
 │   │   └── App.jsx
-│   ├── package.json
-│   └── vite.config.js
-└── projectSetup.md   (the original spec)
+│   ├── .env.example
+│   ├── railway.json         # Railway deploy config
+│   ├── vite.config.js
+│   └── package.json
+├── RAILWAY_DEPLOY.md        # Step-by-step Railway deployment guide
+└── projectSetup.md          # Original project spec
 ```
 
-## Notes on the original spec
+---
 
-The spec had a few internal contradictions; the implementation chose:
+## Features
 
-- **SQLite** over MongoDB (Section 2 explicitly said SQLite).
-- **Local folder** uploads over Cloudinary (Section 2 again).
-- Razorpay payments and email/SMTP were dropped (no flow detailed in spec).
-  Checkout is currently **Cash on Delivery**.
-- Twilio SMS + OTP-based password reset are wired up but optional — leave the
-  Twilio env vars blank during development and OTPs will print to the server
-  console.
+- Daily menu builder with 5 categories: lunch, dinner, dessert, grocery, offer
+- Customer ordering with quantity controls, cart, and live order tracking
+- Automatic booking lock based on configurable open/close times (cron-driven)
+- Admin dashboard with metrics, orders, customers, and reports
+- OTP-based password reset (Twilio SMS, falls back to console in dev)
+- CSV order export, menu image uploads, customer activate/disable
+- Mobile-first responsive design throughout
+
+---
+
+## Deploying to Production
+
+See [RAILWAY_DEPLOY.md](./RAILWAY_DEPLOY.md) for the full step-by-step Railway deployment guide.

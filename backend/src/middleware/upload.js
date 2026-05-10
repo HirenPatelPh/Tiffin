@@ -3,8 +3,16 @@ const path = require('path');
 const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
 
-const UPLOAD_DIR = path.resolve(__dirname, '../../', process.env.UPLOAD_DIR || './uploads');
-if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+// In production (Railway), set UPLOAD_DIR=/uploads (the Volume mount point).
+// In local dev, defaults to ./uploads relative to the backend root.
+const rawDir = process.env.UPLOAD_DIR || './uploads';
+const UPLOAD_DIR = path.isAbsolute(rawDir)
+  ? rawDir
+  : path.resolve(__dirname, '../../', rawDir);
+
+if (!fs.existsSync(UPLOAD_DIR)) {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
 
 const ALLOWED_MIME = /^image\/(png|jpe?g|gif|webp|svg\+xml)$/i;
 

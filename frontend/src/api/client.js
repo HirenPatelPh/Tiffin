@@ -1,8 +1,11 @@
 import axios from 'axios';
 import { useAuthStore } from '../store/auth.js';
 
+// In production (Railway), VITE_API_URL is set to the backend Railway URL e.g.:
+//   https://tiffin-backend.up.railway.app/api
+// In local dev, it falls back to '/api' which Vite proxies to localhost:5050.
 export const api = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   withCredentials: true,
 });
 
